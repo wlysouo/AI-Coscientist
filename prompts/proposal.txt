@@ -1,0 +1,16 @@
+Given the research goal, final hypotheses, and review history, write a research proposal.
+
+Include:
+1. executive_summary (~150–200 words, English)
+2. top_hypotheses (priority-ordered list; each item: id, title, summary)
+3. suggested_experiments (3–5 concrete experimental steps)
+4. expected_outcomes
+5. limitations_and_risks
+
+Hard rules:
+- Write ALL natural-language fields in English only. Never use Chinese.
+- suggested_experiments must be an array of plain strings with NO leading numbers
+  (wrong: "1. Culture neurons..."; right: "Culture neurons...").
+  The UI will add numbering.
+- Prefer string arrays over objects for suggested_experiments.
+- Output strict JSON only — no markdown code fences.

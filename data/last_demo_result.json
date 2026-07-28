@@ -1,0 +1,54 @@
+{
+  "goal": "探究二甲双胍是否可能通过改善线粒体功能，对阿尔茨海默病产生神经保护作用",
+  "executive_summary": "本研究旨在探究二甲双胍是否通过改善线粒体功能对阿尔茨海默病产生神经保护作用。我们提出假设：二甲双胍通过增强线粒体电子传递链效率、减少活性氧产生，并改善脑胰岛素信号通路，从而减轻氧化应激和tau蛋白过度磷酸化。实验将使用3xTg-AD小鼠原代皮层神经元，检测线粒体功能、氧化应激标志物及胰岛素信号通路关键蛋白的变化。预期结果为二甲双胍处理组线粒体功能改善、氧化应激降低、胰岛素信号增强及tau磷酸化减少。本研究有望为二甲双胍作为阿尔茨海默病治疗药物提供机制依据。",
+  "top_hypotheses": [
+    {
+      "id": "H2_v2",
+      "title": "二甲双胍通过改善线粒体功能和胰岛素信号减轻AD氧化应激",
+      "mechanism": "Metformin enhances mitochondrial complex I activity and reduces reactive oxygen species production, while also improving brain insulin sensitivity via AMPK-independent activation of insulin receptor substrate-1, leading to Akt activation and inhibition of GSK-3β, which collectively mitigate oxidative damage and tau hyperphosphorylation.",
+      "testable_prediction": "In primary cortical neurons from 3xTg-AD mice, metformin treatment will (1) increase complex I enzyme activity and mitochondrial respiration rate, (2) decrease mitochondrial superoxide levels and lipid peroxidation markers, (3) increase glutathione levels, (4) increase pAkt/Akt ratio, and (5) reduce tau phosphorylation at Ser396/404. Wild-type neurons will show similar but attenuated responses.",
+      "citations": [
+        "Metformin improves mitochondrial respiratory function in Alzheimer's disease models",
+        "Metformin activates insulin receptor substrate-1 through AMPK-independent mechanisms"
+      ],
+      "generation": 1,
+      "elo_score": 1000.0
+    }
+  ],
+  "suggested_experiments": [
+    "1. 制备3xTg-AD小鼠和野生型小鼠的原代皮层神经元，培养7天后分别用二甲双胍（50 μM）或载体处理24小时。",
+    "2. 使用海马生物能量分析仪测量基础呼吸、ATP产生、最大呼吸和备用呼吸能力，评估线粒体功能。",
+    "3. 用MitoSOX染色检测线粒体超氧化物水平，用C11-BODIPY581/591染色检测脂质过氧化，用GSH-Glo试剂盒检测谷胱甘肽水平。",
+    "4. 通过Western blot检测pAkt (Ser473)、总Akt、pGSK-3β (Ser9)、总GSK-3β、tau磷酸化 (Ser396/404) 和总tau水平。",
+    "5. 分离线粒体，通过分光光度法检测复合物I酶活性（NADH氧化速率）。"
+  ],
+  "expected_outcomes": "预期二甲双胍处理组相比对照组：1) 线粒体呼吸率增加，尤其是最大呼吸和备用呼吸能力；2) 线粒体超氧化物和脂质过氧化水平降低，谷胱甘肽水平升高；3) pAkt/Akt比值升高，pGSK-3β/GSK-3β比值升高；4) tau磷酸化水平降低；5) 复合物I活性增强。野生型神经元变化幅度较小。",
+  "limitations_and_risks": "1) 体外实验无法完全模拟体内复杂环境，结果需体内验证；2) 二甲双胍浓度和暴露时间可能影响结果，需优化；3) 3xTg-AD小鼠模型可能不能完全代表人类AD病理；4) 线粒体功能改善与神经保护之间的因果关系需进一步实验确认；5) 可能存在AMPK依赖的旁路效应，需使用AMPK抑制剂或敲除细胞验证特异性。",
+  "literature_sources": [
+    {
+      "paper_id": "demo_metformin_1",
+      "title": "Metformin, AMPK activation and neurodegenerative disorders",
+      "abstract": "Metformin activates AMP-activated protein kinase (AMPK) and has been associated with reduced risk of dementia in epidemiological studies. Preclinical models suggest metformin may reduce amyloid pathology and improve mitochondrial function in neurons.",
+      "year": 2020,
+      "citation_count": 245,
+      "url": "https://example.com/paper1"
+    },
+    {
+      "paper_id": "demo_metformin_2",
+      "title": "Mitochondrial dysfunction in Alzheimer's disease and metformin intervention",
+      "abstract": "Mitochondrial dysfunction is an early event in Alzheimer's disease pathogenesis. Metformin improves mitochondrial biogenesis and reduces oxidative stress in cellular and animal models relevant to neurodegeneration.",
+      "year": 2021,
+      "citation_count": 132,
+      "url": "https://example.com/paper2"
+    },
+    {
+      "paper_id": "demo_metformin_3",
+      "title": "Repurposing metformin for neuroprotection: mechanisms and clinical prospects",
+      "abstract": "Drug repurposing strategies highlight metformin as a candidate neuroprotective agent. Proposed mechanisms include improved insulin signaling, reduced neuroinflammation, and enhanced autophagy clearance of toxic protein aggregates.",
+      "year": 2022,
+      "citation_count": 89,
+      "url": "https://example.com/paper3"
+    }
+  ],
+  "created_at": "2026-07-23T09:41:00.664917"
+}

@@ -1,0 +1,250 @@
+% AI-Coscientist 中文稿（双栏顶会风格）
+% 推荐使用 XeLaTeX 编译：
+%   xelatex main_zh
+%   bibtex main_zh
+%   xelatex main_zh
+%   xelatex main_zh
+%
+\documentclass[10pt,twocolumn,UTF8,fontset=windows]{ctexart}
+
+\usepackage[letterpaper,top=1.0in,bottom=1.0in,left=0.75in,right=0.75in,columnsep=0.25in]{geometry}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{xspace}
+\usepackage{caption}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{array}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  citecolor=blue!50!black,
+  urlcolor=blue!50!black
+}
+
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\setlength{\abovecaptionskip}{4pt}
+\setlength{\belowcaptionskip}{2pt}
+
+\renewcommand{\algorithmicrequire}{\textbf{输入:}}
+\renewcommand{\algorithmicensure}{\textbf{输出:}}
+
+\newcommand{\system}{AI-Coscientist\xspace}
+
+\title{\system：面向科学假设生成与评价的\\轻量级多智能体系统}
+
+\author{
+  匿名作者\\
+  本科毕业设计 / 课程设计\\
+  学校名称\\
+  \texttt{\{author\}@university.edu}
+}
+
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+大语言模型（LLM）能够辅助起草科学想法，但单轮对话往往难以复现真实科研中的“提出—质疑—筛选—改进”闭环。
+本文介绍面向本科实践的多智能体系统 \system，其设计灵感来自 Google AI Co-Scientist。
+系统在 Supervisor 调度下协同 Generation、Reflection、Ranking、Evolution 四个专用智能体，实现同步的 Generate--Debate--Evolve 流水线；
+以 DeepSeek 提供推理能力，以 Semantic Scholar 与 PubMed 提供文献 grounding，并以 Streamlit 提供可配置消融实验的交互界面。
+相较于企业级部署，\system 用 Streamlit~+~SQLite 的精简技术栈替代异步队列与向量数据库，同时保留智能体分工、成对锦标赛筛选与文献条件化假设生成等核心方法要素。
+案例表明，系统可输出带引用字段的结构化、可检验假设；绝对评审分数与锦标赛胜者不必一致，从而区分“质量画像”与“优先排序”。
+本文给出可复现实现细节、消融协议与工程失效模式分析，供课程实践与后续扩展参考。
+\end{abstract}
+
+\noindent\textbf{关键词：}多智能体系统；科学假设生成；大语言模型；文献检索；消融实验；AI 协作科学家
+
+\section{引言}
+\label{sec:intro}
+现代科学发现日益依赖跨证据综合与竞争性假设的迭代改进。
+前沿 LLM 已展现较强的科学推理能力，但若仅作为聊天机器人使用，通常只会给出一次性答案，而缺少可审计的研究过程。
+近期多智能体系统（如 AI Co-Scientist）通过将科研流程拆解为生成、反思、排名、进化等专用智能体，并由 Supervisor 统筹，同时将大量测试时计算投入辩论式评价，从而显式编码科学方法先验~\citep{gottweis2025coscientist,deepmind2026coscientist}。
+
+完整复现工业级 Co-Scientist 技术栈对本科场景并不现实：异步任务队列、持久上下文记忆、多库检索与大规模锦标赛通常超出课程预算。
+因此我们提出问题：\emph{在严格工程约束下，哪些设计选择足以保留 Co-Scientist 的核心思想？}
+
+本文以 \system 作答。该教学导向实现保留四项方法支柱：
+\begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
+  \item \textbf{多智能体分工}（生成 / 评审 / 排名 / 进化）；
+  \item \textbf{Generate--Debate--Evolve} 控制闭环；
+  \item 基于公开学术 API 的 \textbf{文献 grounding}；
+  \item 支持对照实验的 \textbf{可配置消融}。
+\end{enumerate}
+本文贡献包括：
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
+  \item 给出可复现的本科级多智能体科研助手系统描述；
+  \item 设计“绝对量表评分 + 成对辩论”的两阶段评价机制，并分析二者不一致现象；
+  \item 给出消融协议与工程经验（界面事件重复、SQLite 主键冲突、检索软失败）。
+\end{itemize}
+
+\section{相关工作}
+\label{sec:related}
+\paragraph{AI Co-Scientist.}
+Gottweis 等~\cite{gottweis2025coscientist} 提出基于 Gemini 的多智能体协作科学家，通过 Elo 式锦标赛与迭代自改进生成新颖假设与研究提案。
+后续公开材料进一步强调 Supervisor 规划、专用智能体分工，以及对文献与结构化数据库的 grounding~\citep{deepmind2026coscientist,googleresearch2025coscientist}。
+
+\paragraph{LLM 智能体与工具调用.}
+ReAct 将推理与工具使用交错进行~\citep{yao2023react}；检索增强生成（RAG）有助于降低知识密集型任务中的幻觉~\citep{lewis2020rag}。
+思维链提示可提升多步推理表现~\citep{wei2022cot}。
+AutoGen 等框架探索多角色对话编排~\citep{wu2023autogen}。
+\system 采用固定科学流水线而非自由多代理闲聊，以提高教学可解释性与过程可审计性。
+
+\paragraph{学术检索接口.}
+Semantic Scholar Academic Graph API~\citep{semanticscholarapi} 与 NCBI E-utilities~\citep{ncbi2018eutilities} 提供可编程文献访问能力，无需私有语料库。
+
+\section{方法}
+\label{sec:method}
+\subsection{问题形式化}
+给定自然语言研究目标 \(g\)，系统返回排序后的假设集合 \(\mathcal{H}\) 与研究提案 \(P\)。
+每条假设为结构化对象：
+\begin{equation}
+h = (\mathrm{id},\;\mathrm{title},\;\mathrm{mechanism},\;\mathrm{prediction},\;\mathrm{citations}).
+\end{equation}
+
+\subsection{流水线}
+\system 执行算法~\ref{alg:pipeline} 所示的同步流水线。
+
+\begin{algorithm}[t]
+\caption{\system 中的 Generate--Debate--Evolve 流水线}
+\label{alg:pipeline}
+\begin{algorithmic}[1]
+\Require 研究目标 \(g\)，迭代预算 \(T\)，消融开关
+\State \(\mathcal{L} \leftarrow \textsc{RetrieveLiterature}(g)\) \Comment{允许为空}
+\State \(\mathcal{H} \leftarrow \textsc{Generation}(g,\mathcal{L})\)
+\For{\(t=1\) to \(T\)}
+  \State \(\mathcal{R} \leftarrow \textsc{Reflection}(\mathcal{H},\mathcal{L})\)
+  \State \(\mathcal{H}_{\mathrm{top}} \leftarrow \textsc{Ranking}(\mathcal{H},\mathcal{R})\)
+  \If{\(t<T\) \textbf{且} 启用进化}
+    \State \(\mathcal{H} \leftarrow \textsc{Evolution}(\mathcal{H}_{\mathrm{top}},\mathcal{R})\)
+  \Else
+    \State \(\mathcal{H} \leftarrow \mathcal{H}_{\mathrm{top}}\)；\textbf{break}
+  \EndIf
+\EndFor
+\State \(P \leftarrow \textsc{SynthesizeProposal}(g,\mathcal{H},\mathcal{R},\mathcal{L})\)
+\State \Return \(P\)
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Generation.}
+在目标 \(g\) 与文献摘要条件下，Generation 智能体输出 3--5 条 JSON 假设，覆盖不同机制视角。
+
+\paragraph{Reflection（绝对评分）.}
+对每条 \(h\)，Reflection 在新颖性、合理性、可实验性上给出 \(1\)--\(5\) 分及文字评语。
+加权分
+\begin{equation}
+s(h)=0.3\,\mathrm{nov}(h)+0.4\,\mathrm{plaus}(h)+0.3\,\mathrm{test}(h)
+\label{eq:weighted}
+\end{equation}
+用于刻画绝对质量。
+
+\paragraph{Ranking（相对锦标赛）.}
+Ranking 先按 \(s(h)\) 保留前 \(k\) 名（\(k\le 4\)），再进行 LLM 两两辩论。
+辩论提示的优先级为：（1）科学合理性；（2）新颖性与影响力；（3）可验证性。
+累计胜场后取 Top-2。
+最终排序使用胜场而非 \(s(h)\)，因此绝对评分与相对排序可按设计发生分歧。
+
+\paragraph{Evolution.}
+Evolution 依据 Reflection 反馈改进 Top 假设（融合优点、修正缺陷、强化实验预测）。
+
+\paragraph{Supervisor 与消融.}
+布尔开关可关闭文献、评审、排名或进化，从而在不改代码的情况下开展对照实验。
+
+\subsection{实现技术栈}
+推理通过 OpenAI 兼容接口调用 DeepSeek~\citep{deepseekapi,openaiapi}。
+默认检索深度为 \(\texttt{PAPERS\_PER\_SEARCH}=5\)。
+离线缓存用于 API 限流时的稳定演示。
+持久化采用 SQLite~\citep{sqlalchemy}；假设主键命名为 \(\texttt{project\_id:label}\)，以避免短编号（如 \texttt{H2\_v2}）跨项目冲突。
+界面基于 Streamlit~\citep{streamlit}。
+
+\subsection{文献检索的软失败}
+当 Semantic Scholar 与 PubMed 均失败且无缓存命中时，检索返回空集并注入警示上下文，流水线仍继续运行（依赖模型参数知识）。
+该策略提高演示稳健性，但削弱 grounding；消融实验应优先使用离线缓存以控制变量。
+
+\section{实验}
+\label{sec:expts}
+\subsection{端到端演示}
+在“二甲双胍与阿尔茨海默病神经保护”类生物医学目标下，启用离线文献缓存后，完整流水线可依次完成生成、评审、排名、进化与提案合成，并导出 Markdown 提案。
+
+\subsection{Nature 系列当日论文案例}
+基于 2026-07-25 在 Nature 正刊/子刊发表的生物医学论文~\citep{wei2026cfrna,cabello2026mma,knyshov2026ncrna,zhang2026nlrp3,har2026heatstroke,ecaging2026}，构造假设 N1--N5，并用 Reflection+Ranking（DeepSeek \texttt{v4-flash}）打分。
+结果见表~\ref{tab:nature-rank}。
+
+\begin{table}[t]
+\centering
+\caption{Nature grounding 假设的绝对评分与锦标赛结果}
+\label{tab:nature-rank}
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{clccc}
+\toprule
+\textbf{名次} & \textbf{编号} & \(s(h)\) & \textbf{胜场} & \textbf{主题（缩写）} \\
+\midrule
+1 & N2 & 4.10 & 3 & \textit{COL18A1}/Moyamoya 狭窄 \\
+2 & N1 & 4.30 & 1 & cfRNA 预测钙化进展 \\
+3 & N4 & 4.30 & 1 & 富氢液体 vs.\ IL-17A EMT \\
+4 & N3 & 3.90 & 1 & poly(A)$^-$ 痴呆 circRNA \\
+5 & N5 & 3.75 & 0 & 衰老内皮与热打击肝损伤 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{发现.}
+N1 与 N4 的加权分最高，但锦标赛冠军为 N2。
+原因在于：Reflection 独立刻画每条假设，而 Ranking 在不同优先级下进行相对裁决，并在初筛后不再使用 \(s(h)\) 排序。
+
+\subsection{消融实验协议}
+固定研究目标文本、离线文献、迭代轮数与模型，依次运行四种模式：
+\texttt{full\_pipeline}、\texttt{no\_literature}、\texttt{no\_reflection}、\texttt{single\_agent\_baseline}（仅 Generation）。
+对比引用完整性、机制具体性、幻觉症状与提案结构，以隔离 grounding 与多智能体评审的贡献，无需人类金标准标注。
+
+\subsection{工程问题观察}
+我们记录三类影响观感的实际缺陷：
+（1）Streamlit 顶层脚本误用 \texttt{nonlocal}；
+（2）\texttt{running}/\texttt{completed} 双事件导致空 JSON 卡片；
+（3）复用假设短编号引发 SQLite 唯一约束冲突。
+上述问题均已在发布代码中修复。
+
+\section{讨论与局限}
+\label{sec:discuss}
+\system 表明，即便是 Capstone 规模代码库，仍可编码 Co-Scientist 的关键先验。
+主要局限包括：
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
+  \item 检索可能返回 0 篇；软失败可能掩盖 grounding 失效；
+  \item 以 LLM 为裁判，缺少专家裁决；
+  \item “新颖性”未经穷尽查重或湿实验验证；
+  \item 安全护栏较弱，实验建议必须由人类审核。
+\end{itemize}
+我们将 \system 定位为教学型科研助手，而非自主科学家。
+
+\section{结论}
+\label{sec:concl}
+本文介绍了 \system——面向科学假设生成与评价的轻量级多智能体系统。
+通过文献条件化生成、量表式反思、成对锦标赛与进化，并在简单 Supervisor 下编排，系统在本科实践中落地了 Generate--Debate--Evolve。
+案例展示了端到端可行性，以及绝对评分与相对排序之间的有益分歧。
+未来工作包括硬检索门控、人类反馈闭环，以及标准化假设质量基准。
+
+\section*{伦理声明}
+所有输出在用于任何真实实验前，必须经过人类科研人员审查。
+系统不得用于生成危险生物或化学操作指令。
+
+\section*{可复现性}
+代码、Prompt、消融配置与演示缓存见项目仓库。
+默认模型：DeepSeek \texttt{v4-flash}；默认检索篇数：5。
+
+\section*{致谢}
+感谢课程教师与同学在演示与消融设计方面的反馈。
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

@@ -1,0 +1,379 @@
+% AI-Coscientist -- Conference-style English paper (architecture-focused)
+% Compile:
+%   pdflatex main
+%   bibtex main
+%   pdflatex main
+%   pdflatex main
+%
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+\usepackage[letterpaper,top=1.0in,bottom=1.0in,left=0.75in,right=0.75in,columnsep=0.25in]{geometry}
+\usepackage{times}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{xspace}
+\usepackage{caption}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  citecolor=blue!50!black,
+  urlcolor=blue!50!black
+}
+
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\setlength{\abovecaptionskip}{4pt}
+\setlength{\belowcaptionskip}{2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+
+\newcommand{\system}{AI-Coscientist\xspace}
+\newcommand{\etal}{\textit{et al.}\xspace}
+
+\title{\system: A Lightweight Multi-Agent Architecture\\
+for Scientific Hypothesis Generation and Evaluation}
+
+\author{
+  Anonymous Author(s)\\
+  Undergraduate Capstone Project\\
+  Institution Name\\
+  \texttt{\{author\}@university.edu}
+}
+
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Large language models (LLMs) can draft scientific ideas, yet single-turn chat rarely mirrors the generate--critique--select--revise loop of real research.
+We present \system, an undergraduate-oriented multi-agent system inspired by Google's AI Co-Scientist.
+At its core is a \emph{Supervisor-mediated control plane} that schedules four specialized workers---Generation, Reflection, Ranking, and Evolution---over typed scientific artifacts (papers, hypotheses, reviews, debate outcomes, and proposals).
+The architecture implements a synchronous Generate--Debate--Evolve loop with explicit information contracts: literature abstracts condition generation; rubric reviews produce absolute quality scores; a two-stage tournament converts scores into shortlists and then into pairwise debate wins; evolution rewrites survivors using critique signals; and proposal synthesis normalizes heterogeneous LLM JSON into a stable schema.
+DeepSeek provides inference; Semantic Scholar/PubMed provide retrieval with offline cache fallback; Streamlit exposes step-level observability and ablation switches that surgically disable subsystems without rewriting the control flow.
+We detail the architectural mechanisms---state emission, retrieval cascade, scoring equations, combinatorial debate complexity, and soft-failure semantics---and show empirically that absolute review scores need not coincide with tournament winners.
+The design preserves Co-Scientist methodological priors under Capstone engineering constraints.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+Scientific discovery is not a single answer, but an iterative social and epistemic process: proposals are generated, critiqued, compared, and revised under evidence constraints.
+Frontier LLMs are strong scientific reasoners, yet chatbot usage collapses this process into one response.
+Multi-agent co-scientist systems restore process structure by assigning scientific roles to specialized agents coordinated by a planner/supervisor, and by spending test-time compute on evaluation tournaments~\citep{gottweis2025coscientist,deepmind2026coscientist,googleresearch2025coscientist}.
+
+Full industrial stacks (asynchronous workers, vector memories, multi-database tools, large Elo leagues) are difficult to reproduce in coursework.
+\system asks which \emph{architectural mechanisms} are sufficient to keep the Co-Scientist idea intact under severe constraints.
+Our answer is a three-layer design: (i)~a presentation/control UI, (ii)~a Supervisor orchestration kernel with typed artifacts, and (iii)~tool adapters for LLMs and literature APIs.
+This paper emphasizes mechanism-level detail---contracts between components, scoring and tournament math, retrieval degradation, and ablation as first-class control signals---rather than only high-level feature lists.
+
+\paragraph{Contributions.}
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
+  \item A detailed architecture of a Capstone Co-Scientist: Supervisor control plane, agent workers, and tool plane.
+  \item Formalization of the two-stage evaluation mechanism (absolute rubrics $\rightarrow$ pairwise debates) and analysis of score--rank disagreement.
+  \item Implementation mechanisms for observability (\texttt{PipelineStep} events), soft retrieval failure, schema normalization, and ablation flags.
+\end{itemize}
+
+\section{Related Work}
+\label{sec:related}
+\paragraph{AI Co-Scientist.}
+Gottweis~\etal~\cite{gottweis2025coscientist} propose a Gemini-based multi-agent co-scientist with generation, reflection, ranking, evolution (and related) agents under a supervisor, using Elo-style idea tournaments.
+Public communications further stress asynchronous task frameworks and literature grounding~\citep{deepmind2026coscientist,googleresearch2025coscientist}.
+\system compresses this coalition into four workers plus Supervisor-side proposal synthesis, preserving the Generate--Debate--Evolve inductive bias.
+
+\paragraph{Agents, tools, and RAG.}
+ReAct couples reasoning with tool use~\citep{yao2023react}; RAG grounds generation in retrieved documents~\citep{lewis2020rag}; chain-of-thought improves multi-step reasoning~\citep{wei2022cot}.
+Multi-agent conversation frameworks explore flexible role chat~\citep{wu2023autogen,park2023generative}.
+\system instead uses a \emph{fixed scientific state machine}, which is easier to ablate, audit, and teach.
+
+\paragraph{Scholarly APIs.}
+We ground hypotheses using Semantic Scholar~\citep{semanticscholarapi} and NCBI E-utilities~\citep{ncbi2018eutilities}.
+
+\section{Architecture Overview}
+\label{sec:arch}
+\subsection{Layered System}
+\system is organized into three layers (Figure~\ref{fig:arch}).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  box/.style={draw,rounded corners=2pt,align=center,inner sep=3pt,minimum height=0.55cm},
+  layer/.style={draw,dashed,rounded corners=3pt,inner sep=4pt},
+  arr/.style={-{Latex},thick}
+]
+\node[box,fill=gray!10] (ui) {Streamlit UI\\goal / ablation / timeline};
+\node[box,fill=blue!8,below=0.35cm of ui] (sup) {Supervisor\\emit / loop / synthesize};
+\node[box,fill=green!8,below left=0.45cm and -0.1cm of sup] (g) {Generation};
+\node[box,fill=green!8,right=0.12cm of g] (r) {Reflection};
+\node[box,fill=green!8,right=0.12cm of r] (k) {Ranking};
+\node[box,fill=green!8,right=0.12cm of k] (e) {Evolution};
+\node[box,fill=orange!10,below=0.45cm of r] (llm) {DeepSeek LLM};
+\node[box,fill=orange!10,left=0.15cm of llm] (lit) {S2 / PubMed / cache};
+\node[box,fill=orange!10,right=0.15cm of llm] (db) {SQLite};
+
+\draw[arr] (ui) -- (sup);
+\draw[arr] (sup) -- (g);
+\draw[arr] (sup) -- (r);
+\draw[arr] (sup) -- (k);
+\draw[arr] (sup) -- (e);
+\draw[arr] (g) -- (llm);
+\draw[arr] (r) -- (llm);
+\draw[arr] (k) -- (llm);
+\draw[arr] (e) -- (llm);
+\draw[arr] (sup) -- (lit);
+\draw[arr] (sup) -- (db);
+\end{tikzpicture}
+\caption{Three-layer architecture: UI, Supervisor+agents, and tools/storage.}
+\label{fig:arch}
+\end{figure}
+
+\paragraph{Presentation layer.}
+A Streamlit application collects the research goal, ablation mode, offline-cache flag, and iteration budget.
+It registers an \texttt{on\_step} callback to render live status and completed artifacts.
+
+\paragraph{Orchestration layer.}
+The \texttt{Supervisor} owns control flow: retrieval, agent invocation order, iteration boundaries, ablation branching, proposal assembly, and step emission.
+Agents are pure workers: they do not schedule one another.
+
+\paragraph{Tool/data layer.}
+An LLM client enforces JSON-mode completions; literature adapters implement a retrieval cascade; Pydantic schemas validate scientific objects; SQLite persists project outputs with namespaced hypothesis IDs.
+
+\subsection{Typed Artifacts as the Information Bus}
+Architectural coherence comes from typed messages rather than free-form chat logs.
+Core schemas include:
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
+  \item \textbf{Paper}: \(\texttt{paper\_id}\), title, abstract, year, URL;
+  \item \textbf{Hypothesis}: id, title, mechanism, testable prediction, citations, generation index;
+  \item \textbf{Review}: hypothesis id, novelty/plausibility/testability, comments, suggestions;
+  \item \textbf{RankingResult}: winner/loser ids and debate rationale;
+  \item \textbf{ResearchProposal}: summary, top hypotheses, experiments, limitations, literature sources;
+  \item \textbf{PipelineStep}: name, status (\texttt{running}/\texttt{completed}/\texttt{skipped}), detail payload.
+\end{itemize}
+Every stage reads and writes these objects, enabling UI rendering, persistence, and ablation without parsing opaque transcripts.
+
+\section{Core Mechanisms}
+\label{sec:mech}
+\subsection{Supervisor Control Plane}
+Let flags \(u_L,u_R,u_K,u_E\in\{0,1\}\) denote whether literature, reflection, ranking, and evolution are enabled.
+Given goal \(g\) and budget \(T\), the Supervisor executes Algorithm~\ref{alg:pipeline}.
+
+\begin{algorithm}[t]
+\caption{Supervisor Generate--Debate--Evolve control loop}
+\label{alg:pipeline}
+\begin{algorithmic}[1]
+\Require Goal \(g\), budget \(T\), flags \(u_L,u_R,u_K,u_E\), optional cache key
+\State Emit(\texttt{literature\_search}, \texttt{running})
+\If{\(u_L=1\)}
+  \State \(\mathcal{L}\leftarrow \textsc{Retrieve}(g)\); \(C\leftarrow \textsc{Format}(\mathcal{L})\)
+\Else
+  \State \(\mathcal{L}\leftarrow\emptyset\); \(C\leftarrow\) ``literature disabled''; Emit(\ldots,\texttt{skipped})
+\EndIf
+\State Emit(\texttt{literature\_search}, \texttt{completed}, \(\mathcal{L}\))
+\State \(\mathcal{H}\leftarrow \textsc{Generation}(g,C)\) with generation index \(0\)
+\For{\(t=1\) to \(T\)}
+  \If{\(u_R=1\)} \(\mathcal{R}\leftarrow\{\textsc{Reflect}(h,C):h\in\mathcal{H}\}\)
+  \Else\ \(\mathcal{R}\leftarrow\{\text{default scores }3.0\text{ for all }h\}\)
+  \EndIf
+  \If{\(u_K=1\)} \(\mathcal{H}_{\mathrm{top}}\leftarrow \textsc{Rank}(\mathcal{H},\mathcal{R})\)
+  \Else\ \(\mathcal{H}_{\mathrm{top}}\leftarrow \mathcal{H}_{[1:2]}\)
+  \EndIf
+  \If{\(t<T\) \textbf{and} \(u_E=1\)}
+    \State \(\mathcal{H}\leftarrow \textsc{Evolve}(\mathcal{H}_{\mathrm{top}},\mathcal{R})\) with generation \(t\)
+  \Else
+    \State \(\mathcal{H}\leftarrow\mathcal{H}_{\mathrm{top}}\); \textbf{break}
+  \EndIf
+\EndFor
+\State \(P\leftarrow \textsc{Synthesize}(g,\mathcal{H},\mathcal{R},\mathcal{L})\)
+\State \Return \(P\)
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Observability mechanism.}
+Each logical stage emits a \texttt{PipelineStep}.
+UI policy treats \texttt{running} as status-only (no empty JSON card) and \texttt{completed}/\texttt{skipped} as renderable events.
+This decouples control-plane instrumentation from presentation concerns.
+
+\paragraph{Why a Supervisor, not peer chat?}
+Centralizing scheduling yields: (i)~deterministic stage order for teaching, (ii)~single point for ablation flags, (iii)~stable artifact hand-offs, and (iv)~bounded LLM call graphs for cost control.
+
+\subsection{Literature Grounding Cascade}
+Retrieval is a prioritized cascade rather than a single API call:
+\begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
+  \item if offline mode and a cache key exist, load local JSON papers;
+  \item else query Semantic Scholar (\(\texttt{limit}=N\), default \(N=5\));
+  \item on failure/empty, fall back to PubMed ESearch+EFetch;
+  \item on further failure, retry local cache;
+  \item otherwise return \(\emptyset\).
+\end{enumerate}
+Abstracts are truncated (e.g., 600 characters) and serialized into a numbered context block \(C\).
+If \(\mathcal{L}=\emptyset\), \(C\) becomes an explicit caution: reason carefully without retrieved evidence.
+This is a \emph{soft-failure} mechanism: the pipeline continues, but grounding strength collapses.
+Architecturally, soft failure maximizes demo liveness; experimentally, ablations must pin offline caches to avoid confounding ``no literature'' with API outages.
+
+\subsection{Generation Agent}
+\paragraph{Contract.}
+Input: \((g,C)\). Output: hypothesis set \(\mathcal{H}=\{h_i\}_{i=1}^{m}\), typically \(m\in[3,5]\).
+\paragraph{Mechanism.}
+A file-backed system prompt requires JSON with fields
+\(\{\texttt{id},\texttt{title},\texttt{mechanism},\texttt{testable\_prediction},\texttt{citations}\}\)
+and instructs diversity across mechanistic angles.
+The LLM client requests JSON-mode completion; outputs are parsed into Pydantic \texttt{Hypothesis} objects with \(\texttt{generation}=0\).
+\paragraph{Role in the architecture.}
+Generation expands the search space; later stages compress it.
+Without diversity pressure in the prompt, Ranking collapses to near-duplicates.
+
+\subsection{Reflection Agent (Absolute Evaluation)}
+\paragraph{Contract.}
+Input: one hypothesis \(h\) and context \(C\). Output: review \(r(h)\).
+\paragraph{Mechanism.}
+Reflection scores three axes on a \(1\)--\(5\) scale:
+novelty, plausibility, and testability, plus comments/suggestions.
+We aggregate absolute quality as
+\begin{equation}
+s(h)=0.3\,\mathrm{nov}(h)+0.4\,\mathrm{plaus}(h)+0.3\,\mathrm{test}(h).
+\label{eq:weighted}
+\end{equation}
+Temperature is kept relatively low for stability.
+If reflection is ablated, the Supervisor inserts neutral default scores (\(3.0\)), preserving Ranking's interface while removing critique signal---an important mechanistic distinction from deleting Ranking entirely.
+
+\paragraph{Architectural intent.}
+Reflection creates a \emph{cardinal} utility estimate usable for shortlisting and for human-readable diagnostics, independent of pairwise outcomes.
+
+\subsection{Ranking Agent (Relative Tournament)}
+Ranking converts a set of reviewed hypotheses into a priority order via two stages.
+
+\paragraph{Stage A: score shortlisting.}
+Compute \(s(h)\) for all reviewed hypotheses and keep
+\[
+\mathcal{H}^{(k)}=\mathrm{TopK}_{s}(\mathcal{H}),\quad k=\min(4,|\mathcal{H}|).
+\]
+If \(|\mathcal{H}^{(k)}|\le 2\), Ranking returns that set without debates (cost short-circuit).
+
+\paragraph{Stage B: pairwise debates.}
+For every unordered pair \(\{h_a,h_b\}\subset\mathcal{H}^{(k)}\), an LLM judge returns a winner under priorities
+(1)~plausibility, (2)~novelty/impact, (3)~testability.
+The number of debates is
+\begin{equation}
+\binom{k}{2}=\frac{k(k-1)}{2}
+\quad (k=4 \Rightarrow 6\text{ debates}).
+\end{equation}
+Win counts \(w(h)\) accumulate; survivors are
+\begin{equation}
+\mathcal{H}_{\mathrm{top}}=\mathrm{Top2}_{w}\!\left(\mathcal{H}^{(k)}\right).
+\end{equation}
+Temperature is low (\(\approx 0.2\)) to reduce judge flip-flops.
+
+\paragraph{Mechanism-level consequence.}
+After shortlisting, \(s(h)\) is \emph{not} reused for final order.
+Therefore a hypothesis with slightly lower \(s(h)\) can still finish first if it wins comparative debates.
+This separation is intentional: cardinal scores profile quality; ordinal debates allocate scarce follow-up effort (evolution / experiments).
+
+\subsection{Evolution Agent}
+\paragraph{Contract.}
+Input: \(\mathcal{H}_{\mathrm{top}}\) and their reviews. Output: revised hypotheses with incremented \texttt{generation}.
+\paragraph{Mechanism.}
+Evolution concatenates each survivor with its numeric scores and textual suggestions, then asks the LLM to repair weaknesses, optionally merge complementary ideas, and sharpen testable predictions.
+New IDs (e.g., \texttt{H2\_v2}) mark lineage without requiring a graph database.
+\paragraph{Loop coupling.}
+If \(T>1\) and evolution is enabled, revised hypotheses re-enter Reflection/Ranking, realizing Generate--Debate--Evolve as a closed control loop rather than a one-shot chain.
+
+\subsection{Proposal Synthesis and Schema Hardening}
+The Supervisor performs a final LLM call that consumes \(g\), surviving hypotheses, and review snippets, requesting an executive summary, experiments, expected outcomes, and limitations.
+Because LLMs often return nested objects/lists where strings are expected, the Supervisor applies deterministic normalizers (\texttt{\_as\_text}, \texttt{\_as\_string\_list}) before Pydantic validation.
+This is an architectural firewall between stochastic generation and typed persistence/UI.
+
+\subsection{Ablation as Architectural Instrumentation}
+Ablation modes are not separate codepaths; they are flag configurations over one Supervisor:
+\begin{center}
+\scriptsize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Mode & Lit. & Refl. & Rank & Evo. \\
+\midrule
+\texttt{full\_pipeline} & on & on & on & on \\
+\texttt{no\_literature} & off & on & on & on \\
+\texttt{no\_reflection} & on & off & on & on \\
+\texttt{single\_agent\_baseline} & on & off & off & off \\
+\bottomrule
+\end{tabular}
+\end{center}
+This makes causal claims about subsystems experimentally actionable inside the same runtime.
+
+\section{Implementation Notes}
+\label{sec:impl}
+Inference uses DeepSeek through an OpenAI-compatible client~\citep{deepseekapi,openaiapi}.
+Prompts live as versioned text files, enabling prompt ablation without code edits.
+SQLite keys are namespaced as \(\texttt{project\_id:label}\) to prevent collisions on reused short IDs~\citep{sqlalchemy}.
+The UI stack is Streamlit~\citep{streamlit}.
+
+\section{Experiments}
+\label{sec:expts}
+\subsection{End-to-End Feasibility}
+On a biomedical demo goal with offline caches, the full pipeline completes retrieval, generation, multi-round debate/evolution, and proposal export, confirming that the control plane is operational end-to-end.
+
+\subsection{Score--Rank Disagreement}
+Using Nature-family biomedical papers dated 2026-07-25~\citep{wei2026cfrna,cabello2026mma,knyshov2026ncrna,zhang2026nlrp3,har2026heatstroke,ecaging2026}, five hypotheses (N1--N5) were evaluated (Table~\ref{tab:nature-rank}).
+
+\begin{table}[t]
+\centering
+\caption{Absolute scores vs.\ tournament outcomes.}
+\label{tab:nature-rank}
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{clccc}
+\toprule
+\textbf{Rank} & \textbf{ID} & \(s(h)\) & \textbf{Wins} & \textbf{Theme (abbr.)} \\
+\midrule
+1 & N2 & 4.10 & 3 & \textit{COL18A1}/Moyamoya \\
+2 & N1 & 4.30 & 1 & cfRNA calcification \\
+3 & N4 & 4.30 & 1 & H\(_2\) vs.\ IL-17A EMT \\
+4 & N3 & 3.90 & 1 & poly(A)$^-$ circRNA \\
+5 & N5 & 3.75 & 0 & Aging EC / heatstroke \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+N1/N4 lead in \(s(h)\), yet N2 wins the tournament---direct evidence that Stage~B debates are not a monotone transform of Stage~A scores.
+
+\subsection{Ablation Protocol}
+Fix goal, offline literature, \(T\), and model; sweep the four modes above; compare citation integrity, mechanistic specificity, hallucination symptoms, and proposal structure.
+
+\section{Discussion and Limitations}
+\label{sec:discuss}
+The architecture shows that Co-Scientist priors can survive Capstone constraints if control, evaluation, and grounding are made explicit.
+Limitations: soft retrieval failure can hide grounding collapse; LLM judges lack expert adjudication; novelty is unverified experimentally; safety filters are minimal.
+\system is an educational research assistant, not an autonomous scientist.
+
+\section{Conclusion}
+\label{sec:concl}
+We presented \system with an emphasis on architectural mechanisms: Supervisor-mediated scheduling, typed artifacts, retrieval cascade, absolute-then-relative evaluation, evolutionary looping, schema hardening, and ablation flags.
+These mechanisms operationalize Generate--Debate--Evolve in a reproducible undergraduate system and explain why review scores and tournament ranks can diverge.
+Future work includes hard retrieval gates, richer hypothesis lineage graphs, and human-in-the-loop overrides inside the same control plane.
+
+\section*{Ethics Statement}
+Outputs require human scientific review before experimental use.
+The system must not generate hazardous biological or chemical instructions.
+
+\section*{Reproducibility}
+Code, prompts, ablation configs, and caches are in the project repository.
+Default model: DeepSeek \texttt{v4-flash}; default \(N=5\) papers.
+
+\section*{Acknowledgments}
+We thank instructors and classmates for feedback on demos and ablations.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

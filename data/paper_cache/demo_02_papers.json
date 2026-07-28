@@ -1,0 +1,18 @@
+[
+  {
+    "paperId": "demo_crispr_1",
+    "title": "CRISPR-Cas systems for antimicrobial resistance gene targeting",
+    "abstract": "CRISPR-Cas nucleases can selectively disrupt antibiotic resistance genes in bacteria. Delivery strategies and off-target considerations remain key challenges for therapeutic application.",
+    "year": 2021,
+    "citationCount": 178,
+    "url": "https://example.com/crispr1"
+  },
+  {
+    "paperId": "demo_crispr_2",
+    "title": "Sequence-specific reversion of antimicrobial resistance using CRISPR",
+    "abstract": "Targeted CRISPR systems have demonstrated sequence-specific reversion of resistance determinants in multidrug-resistant pathogens under laboratory conditions.",
+    "year": 2020,
+    "citationCount": 210,
+    "url": "https://example.com/crispr2"
+  }
+]

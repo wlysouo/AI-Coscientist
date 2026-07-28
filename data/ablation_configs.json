@@ -1,0 +1,30 @@
+{
+  "full_pipeline": {
+    "use_literature": true,
+    "use_reflection": true,
+    "use_ranking": true,
+    "use_evolution": true,
+    "max_iterations": 2
+  },
+  "no_literature": {
+    "use_literature": false,
+    "use_reflection": true,
+    "use_ranking": true,
+    "use_evolution": true,
+    "max_iterations": 2
+  },
+  "no_reflection": {
+    "use_literature": true,
+    "use_reflection": false,
+    "use_ranking": true,
+    "use_evolution": true,
+    "max_iterations": 2
+  },
+  "single_agent_baseline": {
+    "use_literature": true,
+    "use_reflection": false,
+    "use_ranking": false,
+    "use_evolution": false,
+    "max_iterations": 1
+  }
+}

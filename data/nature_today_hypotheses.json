@@ -1,0 +1,114 @@
+{
+  "query_date": "2026-07-25",
+  "source_note": "文献检索自 Nature 正刊/子刊当日生物医学论文（Crossref + nature.com）。因 .env API Key 在编码修复中丢失，本结果由已抓取摘要人工/规则整合生成，非 DeepSeek 实时调用。",
+  "source_papers": [
+    {
+      "doi": "10.1038/s41525-026-00598-5",
+      "journal": "npj Genomic Medicine",
+      "title": "Circulating cell-free RNA signatures associate with plaque calcification in advanced carotid atherosclerosis"
+    },
+    {
+      "doi": "10.1038/s41525-026-00599-4",
+      "journal": "npj Genomic Medicine",
+      "title": "Rare variant enrichment analysis in pediatric European Moyamoya Angiopathy patients unveils novel candidate susceptibility genes"
+    },
+    {
+      "doi": "10.1038/s41598-026-64189-1",
+      "journal": "Scientific Reports",
+      "title": "Characterizing circular and linear non-coding RNA in human aged brains and their association with dementia"
+    },
+    {
+      "doi": "10.1038/s41598-026-63068-z",
+      "journal": "Scientific Reports",
+      "title": "NLRP3 participates in IL-17A-induced epithelial-mesenchymal transition in human nasal epithelial cells of chronic rhinosinusitis with nasal polyps"
+    },
+    {
+      "doi": "10.1038/s41598-026-64047-0",
+      "journal": "Scientific Reports",
+      "title": "Intravenous hydrogen-rich acetated Ringer’s solution attenuates liver injury in heatstroke rats through endothelial glycocalyx preservation"
+    },
+    {
+      "doi": "10.1038/s44325-026-00148-z",
+      "journal": "npj Cardiovascular Health",
+      "title": "Proliferation dynamics of organotypic vascular endothelium during aging"
+    },
+    {
+      "doi": "10.1038/s41598-026-55905-y",
+      "journal": "Scientific Reports",
+      "title": "Clinico-demographic and molecular characteristics of familial Mediterranean fever in Egypt: a multicenter study"
+    }
+  ],
+  "hypotheses": [
+    {
+      "id": "N1",
+      "title": "斑块钙化相关 cfRNA 评分可预测颈动脉内膜切除术后残余钙化进展",
+      "mechanism": "血浆 cfRNA 反映斑块内氧化磷酸化与钙信号通路的转录活动；若该转录程序在斑块切除后仍持续于残余血管壁或系统性炎症细胞，则术后 cfRNA 评分应与影像学钙化进展相关。",
+      "testable_prediction": "在颈动脉内膜切除术患者中，术前 11-gene cfRNA 评分高分位者，术后 6–12 个月 CTA/超声斑块钙化体积年增长率显著高于低分位者，且该关联独立于传统危险因素。",
+      "suggested_experiment": "前瞻性队列：术前采血做 cfRNA-seq 计算评分；术后 6、12 个月影像定量钙化；用多因素回归校正年龄、糖尿病、他汀等，评估评分的增量预测价值。",
+      "citations": [
+        "Circulating cell-free RNA signatures associate with plaque calcification in advanced carotid atherosclerosis"
+      ],
+      "source_dois": ["10.1038/s41525-026-00598-5"]
+    },
+    {
+      "id": "N2",
+      "title": "COL18A1 稀有功能缺失变异通过抑制内皮增殖加速 Moyamoya 样血管狭窄",
+      "mechanism": "COL18A1 参与血管生成与内皮增殖；在早发欧洲 MMA 中被鉴定为新候选易感基因。其功能受损可降低内皮自我更新能力，叠加血流动力学应激导致狭窄。",
+      "testable_prediction": "携带 COL18A1 稀有失活变异的诱导多能干细胞来源内皮细胞，在剪切应力培养下增殖率下降、迁移能力减弱，并上调促狭窄相关基因（如与 RNF213 通路交叉的应激标志）。",
+      "suggested_experiment": "对 MMA 患者衍生 iPSC-EC（COL18A1 变异 vs 同基因校正）进行 EdU 增殖、划痕迁移、管腔形成及 RNA-seq；必要时在小鼠颈动脉部分结扎模型中进行内皮特异性 Col18a1 敲低。",
+      "citations": [
+        "Rare variant enrichment analysis in pediatric European Moyamoya Angiopathy patients unveils novel candidate susceptibility genes",
+        "Proliferation dynamics of organotypic vascular endothelium during aging"
+      ],
+      "source_dois": [
+        "10.1038/s41525-026-00599-4",
+        "10.1038/s44325-026-00148-z"
+      ]
+    },
+    {
+      "id": "N3",
+      "title": "海马 circRNA/lncRNA（poly(A)-depleted 文库捕获）可作为痴呆相关非编码 RNA 的更敏感外周代理",
+      "mechanism": "衰老海马中 circRNA/lncRNA 在 poly(A)-depleted 或 ribo-depleted 文库中捕获更优；若痴呆相关非编码 RNA 变化可释放入循环，则匹配文库策略的血浆 cfRNA 能更好反映脑病理。",
+      "testable_prediction": "对同一批 AD/对照受试者，采用 poly(A)-depleted cfRNA 文库检测到的 dementia 相关 circRNA 差异基因数，显著高于 poly(A)-selected 文库，并与海马组织对应 circRNA 方向一致。",
+      "suggested_experiment": "匹配脑组织与血浆配对样本（或脑库+血库同队列），分别用三种建库策略做 RNA-seq，比较 circRNA/lncRNA 检出率及与诊断/病理评分的相关性。",
+      "citations": [
+        "Characterizing circular and linear non-coding RNA in human aged brains and their association with dementia",
+        "Circulating cell-free RNA signatures associate with plaque calcification in advanced carotid atherosclerosis"
+      ],
+      "source_dois": [
+        "10.1038/s41598-026-64189-1",
+        "10.1038/s41525-026-00598-5"
+      ]
+    },
+    {
+      "id": "N4",
+      "title": "富氢液体通过保护内皮糖萼可抑制 IL-17A–NLRP3 驱动的上皮间质转化样重塑",
+      "mechanism": "H-AR 可降低 HMGB1/syndecan-1 并保留内皮糖萼；CRSwNP 中 IL-17A 经 NLRP3–TGF-β1 诱导 EMT。糖萼破坏/危险信号释放可放大 NLRP3 炎症，因而糖萼保护剂可能阻断 EMT。",
+      "testable_prediction": "在 IL-17A 刺激的人鼻上皮细胞或气液界面培养中，加入富氢醋酸林格液或糖萼保护剂后，NLRP3、TGF-β1、vimentin/α-SMA 上调被抑制，E-cadherin 得以保留。",
+      "suggested_experiment": "hNEC 体外：IL-17A ± H-AR/NLRP3 抑制剂；WB/IF 检测 EMT 与糖萼标志（syndecan-1）；必要时在 CRSwNP 组织外植体中验证。",
+      "citations": [
+        "NLRP3 participates in IL-17A-induced epithelial-mesenchymal transition in human nasal epithelial cells of chronic rhinosinusitis with nasal polyps",
+        "Intravenous hydrogen-rich acetated Ringer’s solution attenuates liver injury in heatstroke rats through endothelial glycocalyx preservation"
+      ],
+      "source_dois": [
+        "10.1038/s41598-026-63068-z",
+        "10.1038/s41598-026-64047-0"
+      ]
+    },
+    {
+      "id": "N5",
+      "title": "肝脏内皮增殖能力随衰老下降会放大热打击后肝损伤，而 H-AR 的保护效应在老年个体中更显著",
+      "mechanism": "老龄小鼠肝脏内皮增殖能力下降，损伤后修复储备不足；H-AR 通过保护糖萼减轻内皮损伤。因此衰老背景下热打击肝损伤更重，且对 H-AR 的相对获益更大。",
+      "testable_prediction": "老年大鼠热打击后肝组织学评分与 ALT 高于青年大鼠；H-AR 使老年组 ALT/组织学改善幅度百分比显著大于青年组，并伴随更明显的 syndecan-1 下降抑制。",
+      "suggested_experiment": "青年 vs 老年大鼠热打击模型，分组：对照液 / H-AR / 氢吸入；比较 60 min 肝损伤、糖萼超微结构、24 h 存活，并定量增殖内皮（EdU/Ki67）储备。",
+      "citations": [
+        "Proliferation dynamics of organotypic vascular endothelium during aging",
+        "Intravenous hydrogen-rich acetated Ringer’s solution attenuates liver injury in heatstroke rats through endothelial glycocalyx preservation"
+      ],
+      "source_dois": [
+        "10.1038/s44325-026-00148-z",
+        "10.1038/s41598-026-64047-0"
+      ]
+    }
+  ]
+}

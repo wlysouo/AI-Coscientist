@@ -1,0 +1,23 @@
+[
+  {
+    "id": "demo_01",
+    "title": "Metformin and Alzheimer’s disease",
+    "research_goal": "Investigate whether metformin may confer neuroprotection in Alzheimer’s disease by improving mitochondrial function",
+    "domain": "biomedicine",
+    "keywords": "metformin Alzheimer mitochondria neuroprotection"
+  },
+  {
+    "id": "demo_02",
+    "title": "CRISPR against drug-resistant bacteria",
+    "research_goal": "Evaluate the feasibility of CRISPR-Cas systems that target bacterial resistance genes as a novel antimicrobial strategy",
+    "domain": "microbiology",
+    "keywords": "CRISPR antimicrobial resistance gene editing"
+  },
+  {
+    "id": "demo_03",
+    "title": "Plant drought response",
+    "research_goal": "Study how transcription factors regulate plant responses under drought stress and how that affects drought tolerance",
+    "domain": "plant_biology",
+    "keywords": "drought stress transcription factor Arabidopsis"
+  }
+]

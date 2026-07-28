@@ -1,0 +1,18 @@
+[
+  {
+    "paperId": "demo_drought_1",
+    "title": "Transcription factor networks governing drought stress responses in plants",
+    "abstract": "Drought stress triggers extensive transcriptional reprogramming mediated by DREB, NAC, and bZIP transcription factors. These regulators coordinate stomatal closure, osmolyte accumulation, and root architecture remodeling.",
+    "year": 2019,
+    "citationCount": 320,
+    "url": "https://example.com/drought1"
+  },
+  {
+    "paperId": "demo_drought_2",
+    "title": "Engineering drought tolerance through transcription factor overexpression",
+    "abstract": "Overexpression of selected drought-responsive transcription factors improves water-use efficiency and survival under water deficit in model and crop species, though yield trade-offs must be managed.",
+    "year": 2022,
+    "citationCount": 95,
+    "url": "https://example.com/drought2"
+  }
+]

@@ -1,0 +1,58 @@
+[
+  {
+    "doi": "10.1038/s41525-026-00598-5",
+    "title": "Circulating cell-free RNA signatures associate with plaque calcification in advanced carotid atherosclerosis",
+    "journal": "npj Genomic Medicine",
+    "published": [2026, 7, 25],
+    "abstract": "Vascular calcification (VC) is a hallmark of advanced atherosclerotic plaque biology. Circulating cell-free RNA (cfRNA) provides a non-invasive window into tissue transcriptional activity and may reflect plaque composition. Plasma cfRNA was profiled by RNA sequencing in 333 patients undergoing carotid endarterectomy (discovery n=216, validation n=117). An 11-gene cfRNA score associated with plaque calcification after adjustment for clinical risk factors; pathway analysis implicated oxidative phosphorylation and calcium signaling.",
+    "url": "https://doi.org/10.1038/s41525-026-00598-5"
+  },
+  {
+    "doi": "10.1038/s41525-026-00599-4",
+    "title": "Rare variant enrichment analysis in pediatric European Moyamoya Angiopathy patients unveils novel candidate susceptibility genes",
+    "journal": "npj Genomic Medicine",
+    "published": [2026, 7, 25],
+    "abstract": "Exome-sequencing of 104 pediatric Moyamoya angiopathy (MMA) patients and 520 controls identified rare-variant enrichment in known genes RNF213 and NF1, plus seven novel candidates (ATAD2, COL18A1, NAV1, ALOX12B, KRTAP4-7, KCNJ12, KBTBD13). COL18A1 is of special interest because of its roles in angiogenesis and endothelial proliferation and its potential modifier role in trisomy 21 MMA.",
+    "url": "https://doi.org/10.1038/s41525-026-00599-4"
+  },
+  {
+    "doi": "10.1038/s41598-026-64189-1",
+    "title": "Characterizing circular and linear non-coding RNA in human aged brains and their association with dementia",
+    "journal": "Scientific Reports",
+    "published": [2026, 7, 25],
+    "abstract": "Compared ribo-depleted, poly(A)-selected and poly(A)-depleted RNA-seq in 128 human hippocampus samples to optimize capture of lncRNAs and circRNAs in aged brain. Ribo-depleted and poly(A)-depleted protocols performed well for noncoding RNAs. The study also examined whether poly(A) status of protein-coding mRNAs associates with Alzheimer disease and related dementias.",
+    "url": "https://doi.org/10.1038/s41598-026-64189-1"
+  },
+  {
+    "doi": "10.1038/s41598-026-63068-z",
+    "title": "NLRP3 participates in IL-17A-induced epithelial-mesenchymal transition in human nasal epithelial cells of chronic rhinosinusitis with nasal polyps",
+    "journal": "Scientific Reports",
+    "published": [2026, 7, 25],
+    "abstract": "In CRSwNP, IL-17A, NLRP3, TGF-β1 and mesenchymal markers are elevated. In human nasal epithelial cells, IL-17A induces EMT via NLRP3–TGF-β1 signaling; pharmacological inhibition of NLRP3 or TGF-β1 attenuates EMT-like changes.",
+    "url": "https://doi.org/10.1038/s41598-026-63068-z"
+  },
+  {
+    "doi": "10.1038/s41598-026-64047-0",
+    "title": "Intravenous hydrogen-rich acetated Ringer’s solution attenuates liver injury in heatstroke rats through endothelial glycocalyx preservation",
+    "journal": "Scientific Reports",
+    "published": [2026, 7, 25],
+    "abstract": "In a rat heatstroke model, intravenous hydrogen-rich acetated Ringer’s solution (H-AR) attenuated histological liver injury more than hydrogen inhalation, reduced ALT, suppressed HMGB1 and syndecan-1, and preserved endothelial glycocalyx ultrastructure, improving short-term survival.",
+    "url": "https://doi.org/10.1038/s41598-026-64047-0"
+  },
+  {
+    "doi": "10.1038/s44325-026-00148-z",
+    "title": "Proliferation dynamics of organotypic vascular endothelium during aging",
+    "journal": "npj Cardiovascular Health",
+    "published": [2026, 7, 25],
+    "abstract": "Cumulative labeling of proliferating endothelial cells across 12 mouse organs at juvenile, young adult and old adult ages shows organ-specific aging effects: most beds retain proliferative capacity; lung ECs increase proliferation with age, while adipose, colon and liver ECs decline.",
+    "url": "https://doi.org/10.1038/s44325-026-00148-z"
+  },
+  {
+    "doi": "10.1038/s41598-026-55905-y",
+    "title": "Clinico-demographic and molecular characteristics of familial Mediterranean fever in Egypt: a multicenter study",
+    "journal": "Scientific Reports",
+    "published": [2026, 7, 25],
+    "abstract": "Multicenter Egyptian FMF cohort characterized clinical, demographic and MEFV molecular features in patients diagnosed by Eurofever/PRINTO criteria plus genetic confirmation, highlighting ancestry-specific mutation spectra and consanguinity patterns relevant to diagnosis and colchicine management.",
+    "url": "https://doi.org/10.1038/s41598-026-55905-y"
+  }
+]
